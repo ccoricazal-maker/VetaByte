@@ -70,15 +70,17 @@ npx serve .
 ## Estructura del proyecto
 ```bash
 vetabyte/
+├── diagrama
+│   └── diagrama.png
+├── entregables/
+│   └── entregable1.pdf
 ├── index.html
 ├── css/
 │   └── styles.css
 └── js/
-    ├── storage.js    # guardar/leer datos en localStorage
-    ├── app.js        # navegación entre módulos y renderizado
-    └── data.js       # datos de ejemplo iniciales
-├── entregables/
-│   └── entregable1.pdf
+│   ├── storage.js    # guardar/leer datos en localStorage
+│   ├── app.js        # navegación entre módulos y renderizado
+│   └── data.js       # datos de ejemplo iniciales
 └── README.md
 ```
 ## Equipo
