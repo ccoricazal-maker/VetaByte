@@ -45,61 +45,38 @@ Las clínicas veterinarias suelen trabajar con información dispersa: fichas en 
 
 ## Requisitos
 - (AUN EN DESARROLLO)
-- Node.js 18 o superior
-- PostgreSQL 14 o superior
-- npm
+- Solo un navegador moderno (Chrome, Edge, Firefox o Safari). No necesita instalar nada.
 
 ## Instalación
 - (AUN EN DESARROLLO, ESTO ES UNA PLANTILLA)
 ```bash
-# 1. Clonar el repositorio
-git clone https://github.com/tu-usuario/vetabyte.git
-cd vetabyte
+# Con Python
+python -m http.server 3000
 
-# 2. Instalar dependencias
-npm install
-
-# 3. Configurar las variables de entorno
-cp .env.example .env
-# Editar .env con los datos de conexión a PostgreSQL
-
-# 4. Crear la base de datos y ejecutar las migraciones
-npm run db:migrate
-
-# 5. Iniciar el servidor
-npm run dev
+# O con Node.js
+npx serve .
 ```
 - La aplicación quedará disponible en http://localhost:3000.
 
 ## Uso
-- Inicia sesión con las credenciales del personal de la clínica.
-- Registra un paciente desde el módulo Pacientes, indicando especie, raza y necesidad médica.
-- Agenda una cita asignándola a la especialidad correspondiente.
-- Durante la consulta, registra el diagnóstico y el tratamiento indicado.
-- Al finalizar, el sistema calcula automáticamente el monto a facturar.
+1. Abre `index.html` en tu navegador, o sirve la carpeta con cualquier servidor estático.
+2. Navega entre los módulos desde el menú lateral.
+3. Registra un paciente indicando especie, raza y necesidad médica.
+4. Agenda una cita asignándola a la especialidad correspondiente.
+5. Registra el diagnóstico y el tratamiento durante la consulta.
+6. El sistema calcula automáticamente el monto a facturar.
 
 
 ## Estructura del proyecto
 ```bash
-├── backend
-│   ├── .env
-│   ├── .gitignore
-│   ├── README.md
-│   ├── db.js
-│   ├── package-lock.json
-│   ├── package.json
-│   ├── priv
-│   ├── server.js
-│   └── README.md
-├── bd
-│   ├── bd.sql
-│   └── README.md
-├── entregables
-│   └── entregable1.pdf
-├── img
-|   └── diagrama.png
-├── public
-│   └── index.html
+vetabyte/
+├── index.html
+├── css/
+│   └── styles.css
+└── js/
+    ├── storage.js    # guardar/leer datos en localStorage
+    ├── app.js        # navegación entre módulos y renderizado
+    └── data.js       # datos de ejemplo iniciales
 └── README.md
 ```
 ## Equipo
