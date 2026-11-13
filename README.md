@@ -77,6 +77,8 @@ vetabyte/
     ├── storage.js    # guardar/leer datos en localStorage
     ├── app.js        # navegación entre módulos y renderizado
     └── data.js       # datos de ejemplo iniciales
+├── entregables/
+│   └── entregable1.pdf
 └── README.md
 ```
 ## Equipo
