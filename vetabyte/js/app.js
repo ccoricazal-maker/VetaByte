@@ -1,3 +1,21 @@
+const sesion = requireSesion();
+if (sesion) {
+  document.getElementById('nombreUsuario').textContent = sesion.nombre;
+}
+
+Luego encima del showView esto:
+const sesion = requireSesion();   // si no hay sesión, redirige y devuelve null
+if (sesion) {
+  document.getElementById('nombreUsuario').textContent = sesion.nombre;
+}
+
+
+en el index.html coloquen debajo del <aside>:
+<div class="mt-auto p-3 border-top border-light">
+  <div class="small opacity-75">Sesión</div>
+  <div class="fw-semibold" id="nombreUsuario">—</div>
+  <button class="btn btn-sm btn-outline-light mt-2 w-100" onclick="cerrarSesion()">Salir</button>
+</div>
 
 const menuItems = document.querySelectorAll('.menu-item');
 const views = document.querySelectorAll('.view');
