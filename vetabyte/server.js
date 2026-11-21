@@ -11,5 +11,5 @@ app.get('*', (req, res) => {
 });
 
 app.listen(PORT, () => {
-  console.log(VetaByte corriendo en http://localhost:${PORT});
+  console.log(`VetaByte corriendo en http://localhost:${PORT}`);
 });
