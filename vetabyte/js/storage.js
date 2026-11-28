@@ -1,9 +1,14 @@
 const STORAGE_KEY = 'vetabyte_data';
 
-// Lee todos los datos; devuelve null si aún no existen
+// Lee todos los datos; devuelve null si aún no existen o si están corruptos
 function loadData() {
   const raw = localStorage.getItem(STORAGE_KEY);
-  return raw ? JSON.parse(raw) : null;
+  if (!raw) return null;
+  try {
+    return JSON.parse(raw);
+  } catch (e) {
+    return null;
+  }
 }
 
 // Guarda todos los datos
@@ -14,7 +19,7 @@ function saveData(data) {
 // Devuelve una colección (pacientes, clientes, citas...)
 function getCollection(name) {
   const data = loadData();
-  return data && data[name] ? data[name] : [];
+  return data && Array.isArray(data[name]) ? data[name] : [];
 }
 
 // Reemplaza una colección completa
