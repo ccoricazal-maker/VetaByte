@@ -8,7 +8,15 @@ let clientesSQL = [];
 
 // Mostrar datos del usuario autenticado
 document.getElementById('nombreUsuario').textContent = sesion.nombre;
+
 document.getElementById('rolUsuario').textContent = sesion.rol;
+const welcomeName = document.getElementById('welcomeName');
+if (welcomeName) welcomeName.textContent = sesion.nombre.split(' ')[0];
+const welcomeDate = document.getElementById('welcomeDate');
+if (welcomeDate) welcomeDate.textContent = new Intl.DateTimeFormat('es-PE', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date()).toUpperCase();
+const footerYear = document.getElementById('footerYear');
+if (footerYear) footerYear.textContent = new Date().getFullYear();
+
 
 const iniciales = sesion.nombre
   .split(' ')
@@ -241,7 +249,8 @@ function renderStats() {
   document.getElementById('statMedicamentos').textContent =
     getCollection('medicamentos').length;
 
-  document.getElementById('statFacturado').textContent = 'S/ 0.00';
+  const facturado = getCollection('facturas').filter(f => f.estado === 'Pagado').reduce((a, f) => a + Number(f.monto || 0), 0);
+  document.getElementById('statFacturado').textContent = moneda(facturado);
 }
 
 // Eliminar paciente
@@ -408,6 +417,7 @@ async function cargarClientes() {
     renderPacientes();
     renderCitasHoy();
     llenarSelectClientes();
+    if (typeof refrescarSelectoresModulos === 'function') refrescarSelectoresModulos();
 
   } catch (error) {
     console.error('Error al cargar clientes:', error);
@@ -424,3 +434,126 @@ renderCitasHoy();
 renderStats();
 
 cargarClientes();
+
+
+// ========================= MÓDULOS COMPLEMENTARIOS =========================
+// Estos módulos usan el almacenamiento local del navegador, igual que pacientes y citas.
+// Para uso multiusuario real, se recomienda migrarlos posteriormente a la API/SQLite.
+function moneda(valor) {
+  return new Intl.NumberFormat('es-PE', { style: 'currency', currency: 'PEN' }).format(Number(valor) || 0);
+}
+function textoSeguro(valor) {
+  return String(valor ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function nombrePaciente(id) {
+  const p = getCollection('pacientes').find(x => Number(x.id) === Number(id));
+  return p ? p.nombre : 'Paciente eliminado';
+}
+function nombreVeterinario(id) {
+  const v = getCollection('veterinarios').find(x => Number(x.id) === Number(id));
+  return v ? v.nombre : 'No asignado';
+}
+function nombreCliente(id) {
+  const c = clientesSQL.find(x => Number(x.id) === Number(id));
+  return c ? c.nombre : 'Cliente no disponible';
+}
+function llenarSelectComun(id, items, placeholder) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  const actual = el.value;
+  el.innerHTML = `<option value="">${textoSeguro(placeholder)}</option>` + items.map(x => `<option value="${x.id}">${textoSeguro(x.nombre)}</option>`).join('');
+  if (items.some(x => String(x.id) === actual)) el.value = actual;
+}
+function refrescarSelectoresModulos() {
+  const pacientes = getCollection('pacientes');
+  const vets = getCollection('veterinarios');
+  llenarSelectComun('hisPaciente', pacientes, 'Selecciona paciente');
+  llenarSelectComun('traPaciente', pacientes, 'Selecciona paciente');
+  llenarSelectComun('hisVeterinario', vets, 'Sin asignar');
+  llenarSelectComun('traVeterinario', vets, 'Sin asignar');
+  llenarSelectComun('facCliente', clientesSQL, 'Selecciona cliente');
+}
+function renderHistorial() {
+  const el = document.getElementById('tablaHistorial'); if (!el) return;
+  const rows = getCollection('historial').slice().sort((a,b) => b.fecha.localeCompare(a.fecha));
+  el.innerHTML = rows.length ? rows.map(x => `<tr><td>${textoSeguro(x.fecha)}</td><td>${textoSeguro(nombrePaciente(x.pacienteId))}</td><td>${textoSeguro(nombreVeterinario(x.veterinarioId))}</td><td>${textoSeguro(x.motivo)}</td><td>${textoSeguro(x.diagnostico || '—')}</td><td><button class="btn btn-sm btn-outline-danger" onclick="eliminarRegistro('historial',${x.id})">Eliminar</button></td></tr>`).join('') : '<tr><td colspan="6" class="text-center text-muted py-4">Sin consultas registradas.</td></tr>';
+}
+function renderTratamientos() {
+  const el = document.getElementById('tablaTratamientos'); if (!el) return;
+  const rows = getCollection('tratamientos');
+  el.innerHTML = rows.length ? rows.map(x => `<tr><td>${textoSeguro(nombrePaciente(x.pacienteId))}</td><td><strong>${textoSeguro(x.nombre)}</strong><div class="small text-muted">${textoSeguro(x.veterinarioId ? nombreVeterinario(x.veterinarioId) : 'Sin responsable')}</div></td><td>${textoSeguro(x.inicio)} – ${textoSeguro(x.fin || 'Sin fecha')}</td><td>${textoSeguro(x.dosis || '—')}</td><td><span class="badge ${x.estado === 'Completado' ? 'text-bg-success' : x.estado === 'Suspendido' ? 'text-bg-secondary' : 'text-bg-warning'}">${textoSeguro(x.estado)}</span></td><td><button class="btn btn-sm btn-outline-danger" onclick="eliminarRegistro('tratamientos',${x.id})">Eliminar</button></td></tr>`).join('') : '<tr><td colspan="6" class="text-center text-muted py-4">Sin tratamientos registrados.</td></tr>';
+}
+function renderInventario() {
+  const el = document.getElementById('tablaInventario'); if (!el) return;
+  const rows = getCollection('medicamentos');
+  el.innerHTML = rows.length ? rows.map(x => { const bajo = Number(x.stock) <= Number(x.minimo || 0); const vencido = x.vencimiento && x.vencimiento < new Date().toISOString().slice(0,10); return `<tr><td><strong>${textoSeguro(x.nombre)}</strong><div class="small text-muted">${textoSeguro(x.notas || '')}</div></td><td>${textoSeguro(x.categoria || 'Medicamento')}</td><td>${Number(x.stock)}</td><td>${Number(x.minimo || 0)}</td><td>${moneda(x.precio || 0)}</td><td>${textoSeguro(x.vencimiento || '—')}</td><td><span class="badge ${vencido ? 'text-bg-danger' : bajo ? 'text-bg-warning' : 'text-bg-success'}">${vencido ? 'Vencido' : bajo ? 'Stock bajo' : 'Disponible'}</span></td><td><button class="btn btn-sm btn-outline-primary me-1" onclick="ajustarStock(${x.id})">± Stock</button><button class="btn btn-sm btn-outline-danger" onclick="eliminarRegistro('medicamentos',${x.id})">Eliminar</button></td></tr>`; }).join('') : '<tr><td colspan="8" class="text-center text-muted py-4">Inventario vacío.</td></tr>';
+}
+function renderVeterinarios() {
+  const el = document.getElementById('tablaVeterinarios'); if (!el) return;
+  const rows = getCollection('veterinarios');
+  el.innerHTML = rows.length ? rows.map(x => `<tr><td><strong>${textoSeguro(x.nombre)}</strong></td><td>${textoSeguro(x.colegiatura || '—')}</td><td>${textoSeguro(x.especialidad || '—')}</td><td>${textoSeguro(x.telefono || '—')}<div class="small text-muted">${textoSeguro(x.correo || '')}</div></td><td>${textoSeguro(x.horario || '—')}</td><td><button class="btn btn-sm btn-outline-danger" onclick="eliminarRegistro('veterinarios',${x.id})">Eliminar</button></td></tr>`).join('') : '<tr><td colspan="6" class="text-center text-muted py-4">Sin veterinarios registrados.</td></tr>';
+}
+function renderFacturas() {
+  const el = document.getElementById('tablaFacturas'); if (!el) return;
+  const rows = getCollection('facturas').slice().sort((a,b) => b.fecha.localeCompare(a.fecha));
+  const total = rows.filter(x => x.estado === 'Pagado').reduce((a,x) => a + Number(x.monto), 0);
+  const pendiente = rows.filter(x => x.estado === 'Pendiente').reduce((a,x) => a + Number(x.monto), 0);
+  document.getElementById('factTotal').textContent = moneda(total);
+  document.getElementById('factPendiente').textContent = moneda(pendiente);
+  document.getElementById('factCantidad').textContent = rows.length;
+  el.innerHTML = rows.length ? rows.map(x => `<tr><td>VB-${String(x.id).padStart(5,'0')}</td><td>${textoSeguro(x.fecha)}</td><td>${textoSeguro(nombreCliente(x.clienteId))}</td><td>${textoSeguro(x.concepto)}</td><td>${textoSeguro(x.metodo)}</td><td><span class="badge ${x.estado === 'Pagado' ? 'text-bg-success' : 'text-bg-warning'}">${textoSeguro(x.estado)}</span></td><td>${moneda(x.monto)}</td><td>${x.estado === 'Pendiente' ? `<button class="btn btn-sm btn-outline-success me-1" onclick="marcarFacturaPagada(${x.id})">Cobrar</button>` : ''}<button class="btn btn-sm btn-outline-danger" onclick="eliminarRegistro('facturas',${x.id})">Eliminar</button></td></tr>`).join('') : '<tr><td colspan="8" class="text-center text-muted py-4">Sin comprobantes.</td></tr>';
+}
+function eliminarRegistro(coleccion, id) {
+  if (!confirm('¿Seguro que deseas eliminar este registro?')) return;
+  setCollection(coleccion, getCollection(coleccion).filter(x => Number(x.id) !== Number(id)));
+  renderModulos(); renderStats();
+}
+function ajustarStock(id) {
+  const producto = getCollection('medicamentos').find(x => Number(x.id) === Number(id));
+  if (!producto) return;
+  const cambio = prompt(`Stock actual: ${producto.stock}. Ingresa el ajuste (ej. 5 o -2):`, '0');
+  if (cambio === null) return;
+  const n = Number(cambio);
+  if (!Number.isInteger(n) || Number(producto.stock) + n < 0) return alert('Ingresa un número entero válido. El stock no puede ser negativo.');
+  producto.stock = Number(producto.stock) + n;
+  setCollection('medicamentos', getCollection('medicamentos').map(x => x.id === id ? producto : x));
+  renderInventario(); renderStats();
+}
+function marcarFacturaPagada(id) {
+  setCollection('facturas', getCollection('facturas').map(x => Number(x.id) === Number(id) ? {...x, estado:'Pagado'} : x));
+  renderFacturas(); renderStats();
+}
+function renderModulos() {
+  renderHistorial(); renderTratamientos(); renderInventario(); renderVeterinarios(); renderFacturas(); refrescarSelectoresModulos();
+}
+
+document.getElementById('formHistorial').addEventListener('submit', e => {
+  e.preventDefault(); const rows = getCollection('historial');
+  rows.push({id:nextId(rows), pacienteId:Number(document.getElementById('hisPaciente').value), fecha:document.getElementById('hisFecha').value, veterinarioId:Number(document.getElementById('hisVeterinario').value)||null, motivo:document.getElementById('hisMotivo').value.trim(), diagnostico:document.getElementById('hisDiagnostico').value.trim(), observaciones:document.getElementById('hisObservaciones').value.trim()});
+  setCollection('historial',rows); e.target.reset(); renderHistorial();
+});
+document.getElementById('formTratamiento').addEventListener('submit', e => {
+  e.preventDefault(); const rows=getCollection('tratamientos');
+  rows.push({id:nextId(rows),pacienteId:Number(document.getElementById('traPaciente').value),nombre:document.getElementById('traNombre').value.trim(),veterinarioId:Number(document.getElementById('traVeterinario').value)||null,inicio:document.getElementById('traInicio').value,fin:document.getElementById('traFin').value,dosis:document.getElementById('traDosis').value.trim(),estado:document.getElementById('traEstado').value,indicaciones:document.getElementById('traIndicaciones').value.trim()});
+  setCollection('tratamientos',rows); e.target.reset(); renderTratamientos();
+});
+document.getElementById('formInventario').addEventListener('submit', e => {
+  e.preventDefault(); const rows=getCollection('medicamentos');
+  rows.push({id:nextId(rows),nombre:document.getElementById('invNombre').value.trim(),categoria:document.getElementById('invCategoria').value,stock:Number(document.getElementById('invStock').value),minimo:Number(document.getElementById('invMinimo').value)||0,precio:Number(document.getElementById('invPrecio').value)||0,vencimiento:document.getElementById('invVencimiento').value,notas:document.getElementById('invNotas').value.trim()});
+  setCollection('medicamentos',rows); e.target.reset(); renderInventario(); renderStats();
+});
+document.getElementById('formVeterinario').addEventListener('submit', e => {
+  e.preventDefault(); const rows=getCollection('veterinarios');
+  rows.push({id:nextId(rows),nombre:document.getElementById('vetNombre').value.trim(),colegiatura:document.getElementById('vetColegiatura').value.trim(),especialidad:document.getElementById('vetEspecialidad').value.trim(),telefono:document.getElementById('vetTelefono').value.trim(),correo:document.getElementById('vetCorreo').value.trim(),horario:document.getElementById('vetHorario').value.trim()});
+  setCollection('veterinarios',rows); e.target.reset(); renderVeterinarios(); refrescarSelectoresModulos();
+});
+document.getElementById('formFactura').addEventListener('submit', e => {
+  e.preventDefault(); const rows=getCollection('facturas');
+  rows.push({id:nextId(rows),clienteId:Number(document.getElementById('facCliente').value),concepto:document.getElementById('facConcepto').value.trim(),monto:Number(document.getElementById('facMonto').value),fecha:document.getElementById('facFecha').value,metodo:document.getElementById('facMetodo').value,estado:document.getElementById('facEstado').value});
+  setCollection('facturas',rows); e.target.reset(); renderFacturas(); renderStats();
+});
+
+// Enriquecer los módulos al cargar clientes (los selectores de facturación usan SQL).
+const cargarClientesOriginal = cargarClientes;
+
+renderModulos();
