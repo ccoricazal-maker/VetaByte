@@ -4,7 +4,7 @@ import com.vetabyte.db.Database;
 import com.vetabyte.ui.LoginFrame;
 import javax.swing.*;
 
-public class Main {
+public class Principal {
     public static void main(String[] args) {
         SwingUtilities.invokeLater(() -> {
             try {
